@@ -1,0 +1,342 @@
+# quest
+
+**Scope control and backlog management for solo Godot developers, built on GitHub Issues.**
+
+`quest` is a plugin that helps you plan and build a Godot 4 game one playable step at a time. It turns ideas into
+Features and User Stories on GitHub, measures how large each story really is, and tells you when you are taking on too
+much, together with a concrete proposal for splitting the work.
+
+It advises; it never blocks. The final decision is always yours.
+
+## Contents
+
+- [Why quest](#why-quest)
+- [How it works](#how-it-works)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Getting started](#getting-started)
+- [Skills](#skills)
+- [Scope limits](#scope-limits)
+- [Estimates](#estimates)
+- [GitHub conventions](#github-conventions)
+- [Multiplayer](#multiplayer)
+- [Verification](#verification)
+- [Command-line reference](#command-line-reference)
+- [Troubleshooting](#troubleshooting)
+- [Current limitations](#current-limitations)
+- [Development](#development)
+
+## Why quest
+
+Small game projects often stall because each idea quietly grows: one weapon becomes five, a prototype gains menus and
+audio, and multiplayer is added before the mechanic is fun on a single machine.
+
+`quest` is built around three ideas:
+
+1. **A User Story is something you can play.** "The enemy chases me when it sees me" is a story. "Create the `EnemyAI`
+   class" is not.
+2. **Size is measured, not felt.** A small script applies the same limits every time, before the work starts (on the
+   estimate) and while it is in progress (on the actual changes).
+3. **State lives in GitHub and Git.** There is no separate database or tracking file. You can read and edit the
+   backlog from the GitHub website or your phone.
+
+## How it works
+
+```text
+ idea ──► /quest:feature ──► Feature + User Stories on GitHub
+                                      │
+              ┌───────────────────────┘
+              ▼
+        /quest:us <n> ──► branch ──► code ──► checks ──► playtest ──► pull request
+              ▲                       │
+              │                 /quest:scope   "Is this getting too big?"
+              │
+        /quest:next      "Where was I, and what should I do now?"
+```
+
+A story that exceeds the limits produces a verdict like this one:
+
+```text
+Estimated: systems weapons, HUD, audio; scenes 4, scripts 3, lines of code 150; multiplayer no
+VERDICT: TOO LARGE
+  - systems: 3 (max 2): weapons, HUD, audio
+  - scenes: 4 (max 3)
+```
+
+In other words: the story touches three game systems and four scenes, so it is too large. `/quest:scope` reports the
+verdict as it is, then suggests how to divide the story and what to postpone.
+
+## Requirements
+
+| Tool | Purpose | Needed for |
+|---|---|---|
+| Node.js 22 or later | Runs the measurement script; no npm packages are installed | Everything |
+| Git | Measures the work in progress | Everything except judging a written estimate |
+| [GitHub CLI](https://cli.github.com/) (`gh`), signed in | Reads and creates issues and pull requests | Backlog, Features, User Stories |
+| Godot 4 | Imports and starts the project without a window | Automatic verification |
+| .NET SDK | Builds C# scripts | Projects containing a `.csproj` file |
+
+The game must be in a Git repository with at least one commit. Private repositories work with any `gh` account that can
+access them.
+
+## Installation
+
+### 1. Install and sign in to the GitHub CLI
+
+On Windows:
+
+```powershell
+winget install --id GitHub.cli
+gh auth login
+```
+
+For other systems, follow the [official instructions](https://github.com/cli/cli#installation). Use a recent version:
+`quest` relies on the options for issue types and parent issues.
+
+### 2. Tell quest where Godot is
+
+Either put Godot on your `PATH` or set the `GODOT` environment variable to the full path of the executable.
+
+On Windows, choose the `_console.exe` build, because the standard one may not print the output that the verification
+reads:
+
+```powershell
+[Environment]::SetEnvironmentVariable('GODOT', 'C:\Tools\Godot\Godot_v4.x_win64_console.exe', 'User')
+```
+
+On Linux and macOS, add the equivalent to your shell profile:
+
+```sh
+export GODOT="/path/to/godot"
+```
+
+Open a new terminal afterwards so that the change is picked up.
+
+### 3. Install the plugin
+
+Register this repository as a plugin marketplace, replacing `<owner>` with the account that hosts it, and install the
+plugin:
+
+```text
+/plugin marketplace add <owner>/quest
+/plugin install quest@quest
+```
+
+Recent versions can do both in one step:
+
+```text
+/plugin install quest --marketplace <owner>/quest
+```
+
+A local clone works too: pass its path to `/plugin marketplace add`. If the repository is private, your Git credentials
+must be able to read it.
+
+### 4. Check the setup
+
+From your game's folder:
+
+```sh
+node <path-to-quest>/scripts/quest.mjs check
+```
+
+The command lists what is ready, explains how to fix what is missing, and shows the email address that Git will use for
+your commits.
+
+## Getting started
+
+1. Open a session in the folder that contains `project.godot`.
+2. Describe an idea: `/quest:feature a grappling hook that pulls the player towards walls`.
+3. Answer a few questions, review the proposed stories, and confirm. The issues are created only at that point.
+4. Start the first story with `/quest:us <number>`.
+5. Play the result, report how it went, and confirm the pull request. You merge it yourself.
+6. When you come back after a break, run `/quest:next`.
+
+## Skills
+
+### `/quest:feature <idea>`
+
+Turns an idea into a Feature and an ordered list of User Stories. It reads the code and scenes involved, asks at most
+five questions, and starts from the smallest version you can play. Every story is measured, and oversized ones are
+divided before anything is created, unless you choose to keep them as they are.
+
+### `/quest:scope [idea | number | nothing]`
+
+Answers the question "am I overdoing it?". It is read-only.
+
+| Argument | What is measured |
+|---|---|
+| An idea | An estimate based on the existing code |
+| A story number | The actual changes if you are on that story's branch, otherwise its estimate |
+| A Feature number | The backlog and every open story of that Feature |
+| Nothing | The work in progress and the whole backlog |
+
+### `/quest:us <number>`
+
+Takes a User Story from issue to pull request: scope check, branch, implementation, verification, playtest and pull
+request. New ideas that come up along the way are written down rather than implemented. If the story outgrows its
+limits, the skill stops and proposes to close what is already playable.
+
+### `/quest:next`
+
+Summarises where you left off, recommends one next action, and suggests what to set aside when the backlog is
+overloaded.
+
+### What needs your confirmation
+
+| Action | Behaviour |
+|---|---|
+| Creating Features and stories | Only after you agree |
+| Pushing and opening a pull request | Only after you agree |
+| Postponing stories or deleting merged branches | Only after you agree |
+| Declaring the playtest successful | Always yours |
+| Merging | Always yours |
+| Creating the story branch, local commits, adding the `doing` label | Done as part of `/quest:us` |
+
+## Scope limits
+
+A warning appears only when a value goes **over** its limit.
+
+| Key | Default | Measures |
+|---|---|---|
+| `systems` | 2 | Game systems touched by a story (estimate only) |
+| `scenes` | 3 | `.tscn` files created or changed |
+| `scripts` | 5 | `.gd` and `.cs` files created or changed |
+| `lines` | 250 | Lines of code added or changed |
+| `growth` | 1.5 | Actual lines divided by estimated lines |
+| `storiesPerFeature` | 7 | Open stories in one Feature |
+| `doing` | 1 | Stories in progress at the same time |
+| `features` | 2 | Open Features that are not postponed |
+
+The defaults are starting points, not rules. To adjust them for one game, create `quest.json` next to `project.godot`
+with only the values you want to change:
+
+```json
+{
+  "lines": 400,
+  "features": 3
+}
+```
+
+**What is counted.** Files that are not committed yet, including new ones, are part of the measurement. Test scripts
+count like any other script.
+
+**What is not counted.** `addons/`, `.godot/`, `*.import`, `*.uid` and deleted files are ignored. Scene files count as
+files, but their lines do not, because the editor writes them.
+
+**What it is compared with.** Changes are measured from the point where your branch left `main` or `master`. If you work
+directly on that branch, they are compared with `origin`.
+
+## Estimates
+
+Each story ends with one line that the script can read. All fields are required:
+
+```text
+Estimate: systems=weapons, HUD; scenes=2; scripts=3; lines=150; multiplayer=no
+```
+
+| Field | Meaning | Value |
+|---|---|---|
+| `systems` | Game systems touched | Names separated by commas |
+| `scenes` | Scenes created or changed | Whole number |
+| `scripts` | Scripts created or changed | Whole number |
+| `lines` | Lines of code added or changed | Whole number |
+| `multiplayer` | Whether the story involves networking | `yes` or `no` |
+
+The estimate is compared with the actual changes later, so it should not be edited once the work has started.
+
+## GitHub conventions
+
+| Concept | On GitHub |
+|---|---|
+| Feature | Issue of type `Feature`, or with the `feature` label where issue types are not available |
+| User Story | Sub-issue of its Feature, of type `Task` where issue types are available |
+| In progress | `doing` label |
+| Postponed | `later` label; postponing a Feature also removes its stories from the counts |
+| Branch | `us/<number>-<short-name>` |
+| Pull request | Ends with `Closes #<number>`, so that merging it closes the story |
+
+Commits, issues and pull requests are written without automatic signatures or co-author lines.
+
+## Multiplayer
+
+Networking multiplies the cost of a mechanic, so `quest` treats it as separate work: the mechanic is first built and
+played locally, then synchronised in a story of its own.
+
+Every multiplayer story must answer four questions before any code is written:
+
+1. **Authority.** Which peer decides, and what does the server validate?
+2. **Data.** What is synchronised, how often, and must it always arrive?
+3. **Joining and leaving.** What does a late joiner see, and what happens when someone disconnects?
+4. **Platforms.** Is the game also released on the web? ENet is not available there, so WebSocket or WebRTC is needed.
+
+The [networking guide](references/networking.md) covers Godot's high-level multiplayer API, transport selection, RPC
+validation and testing with at least two instances.
+
+## Verification
+
+Before a pull request is proposed, `/quest:us` goes through these checks:
+
+1. **Logic tests** for behaviour with a verifiable result, such as damage, scoring or saved games.
+2. **Godot check.** C# projects are built first. The project is then imported and its main scene is started without a
+   window, and the output is searched for errors. Godot's exit code alone is not trusted, because it can report success
+   after a script error.
+3. **Scope check** on the actual changes.
+4. **Playtest**, carried out by you with the steps written in the story.
+
+A check that could not run is reported as `NOT RUN`, never as passed. A successful Godot check covers
+only what the main scene loads in its first moments; other scripts need tests or a playtest.
+
+## Command-line reference
+
+The skills run this script for you, but it can also be used directly from the game's folder:
+
+```sh
+node <path-to-quest>/scripts/quest.mjs <command>
+```
+
+| Command | Purpose |
+|---|---|
+| `check` | Lists the available tools and how to install missing ones |
+| `estimate "<line>"` | Judges an estimate line |
+| `estimate --us <n>` | Judges the estimate written in a story |
+| `diff [--us <n>] [--base <ref>]` | Measures the work in progress, optionally against a story's estimate or another base |
+| `backlog` | Lists open Features and stories and judges the workload |
+| `godot` | Builds C# if present, then imports and starts the project |
+
+Exit codes: `0` when the command completed, including when it reports scope warnings; `1` when the Godot check found
+errors; `2` when something is missing or the command is not valid.
+
+## Troubleshooting
+
+| Symptom | Solution |
+|---|---|
+| `gh is not installed` | Install the GitHub CLI and open a new terminal |
+| `--type` or `--parent` is an unknown option | Update the GitHub CLI |
+| `Godot check: NOT RUN` | Set `GODOT`; on Windows, make sure it points to the `_console.exe` build |
+| `the git repository has no commits yet` | Make a first commit |
+| `no base branch found` | The repository has no `main` or `master`; pass `--base <branch>` |
+| `Estimate: missing or invalid` | Add or correct the estimate line in the story |
+
+## Current limitations
+
+- The command output and the estimate line are in English only. Issues are written in the language already used in the
+  repository, or in yours if there are none.
+- Integration with a live GitHub account and a real Godot installation has not been tested end to end yet. The
+  measurements and the handling of Godot's output are covered by automated tests.
+- The workflow is designed for one developer per game. It has no roles, assignments or approvals.
+- Only Godot 4 is supported.
+
+## Development
+
+```text
+skills/        The four skills
+references/    Guides on splitting stories and on multiplayer
+scripts/       The measurement script and its tests
+docs/          Design document
+```
+
+Run the tests from the root of the repository. They use only Node.js and Git:
+
+```sh
+node --test
+```

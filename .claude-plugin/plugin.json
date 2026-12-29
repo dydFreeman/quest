@@ -1,0 +1,5 @@
+{
+  "name": "quest",
+  "version": "0.1.0",
+  "description": "Manages the Features and User Stories of a Godot game on GitHub, warns when they are too large and proposes how to split them."
+}
