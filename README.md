@@ -25,6 +25,7 @@ It advises; it never blocks. The final decision is always yours.
 - [Troubleshooting](#troubleshooting)
 - [Current limitations](#current-limitations)
 - [Development](#development)
+- [License](#license)
 
 ## Why quest
 
@@ -114,29 +115,35 @@ Open a new terminal afterwards so that the change is picked up.
 
 ### 3. Install the plugin
 
-Register this repository as a plugin marketplace, replacing `<owner>` with the account that hosts it, and install the
-plugin:
+The repository contains one plugin that works with two command-line tools. Use the commands of the one you have,
+replacing `<owner>` with the account that hosts this repository.
+
+**If your tool has the `/plugin` command**, type in a session:
 
 ```text
 /plugin marketplace add <owner>/quest
 /plugin install quest@quest
 ```
 
-Recent versions can do both in one step:
+**If you use the `codex` command**, run in a terminal:
 
-```text
-/plugin install quest --marketplace <owner>/quest
+```sh
+codex plugin marketplace add <owner>/quest
+codex plugin add quest@quest
 ```
 
-A local clone works too: pass its path to `/plugin marketplace add`. If the repository is private, your Git credentials
-must be able to read it.
+Older versions have no `codex plugin add`: after the first command, start `codex`, type `/plugins` and install `quest`
+from the list. The desktop app uses the same configuration; restart it after installing.
+
+In both cases, start a new session after installing. A local clone works too: pass its path instead of `<owner>/quest`.
+If the repository is private, your Git credentials must be able to read it.
 
 ### 4. Check the setup
 
 From your game's folder:
 
 ```sh
-node <path-to-quest>/scripts/quest.mjs check
+node <path-to-quest>/plugins/quest/scripts/quest.mjs check
 ```
 
 The command lists what is ready, explains how to fix what is missing, and shows the email address that Git will use for
@@ -152,6 +159,9 @@ your commits.
 6. When you come back after a break, run `/quest:next`.
 
 ## Skills
+
+This document writes skills with a slash, as in `/quest:us 12`. With `codex`, type a dollar sign instead: `$quest:us 12`.
+You can also simply describe what you want, and the right skill is chosen for you.
 
 ### `/quest:feature <idea>`
 
@@ -257,6 +267,17 @@ The estimate is compared with the actual changes later, so it should not be edit
 
 Commits, issues and pull requests are written without automatic signatures or co-author lines.
 
+### Language
+
+You can talk to `quest` in any language and it answers in the same one. Everything it produces is in English:
+
+- Features, stories, labels, branches, commits and pull requests, even when you describe the idea in another language or
+  the repository already contains issues in another language.
+- Names and comments in new code.
+- Command output and the estimate line.
+
+The only exception is text shown to the player, which follows the language of your game.
+
 ## Multiplayer
 
 Networking multiplies the cost of a mechanic, so `quest` treats it as separate work: the mechanic is first built and
@@ -269,7 +290,7 @@ Every multiplayer story must answer four questions before any code is written:
 3. **Joining and leaving.** What does a late joiner see, and what happens when someone disconnects?
 4. **Platforms.** Is the game also released on the web? ENet is not available there, so WebSocket or WebRTC is needed.
 
-The [networking guide](references/networking.md) covers Godot's high-level multiplayer API, transport selection, RPC
+The [networking guide](plugins/quest/references/networking.md) covers Godot's high-level multiplayer API, transport selection, RPC
 validation and testing with at least two instances.
 
 ## Verification
@@ -291,7 +312,7 @@ only what the main scene loads in its first moments; other scripts need tests or
 The skills run this script for you, but it can also be used directly from the game's folder:
 
 ```sh
-node <path-to-quest>/scripts/quest.mjs <command>
+node <path-to-quest>/plugins/quest/scripts/quest.mjs <command>
 ```
 
 | Command | Purpose |
@@ -319,20 +340,25 @@ errors; `2` when something is missing or the command is not valid.
 
 ## Current limitations
 
-- The command output and the estimate line are in English only. Issues are written in the language already used in the
-  repository, or in yours if there are none.
+- Issues, commits and command output are produced in English only (see [Language](#language)).
 - Integration with a live GitHub account and a real Godot installation has not been tested end to end yet. The
   measurements and the handling of Godot's output are covered by automated tests.
 - The workflow is designed for one developer per game. It has no roles, assignments or approvals.
 - Only Godot 4 is supported.
+- With `codex`, the sandbox can ask for your permission before commands that use the network, such as `gh`, or that write
+  to the Git repository.
 
 ## Development
 
 ```text
-skills/        The four skills
-references/    Guides on splitting stories and on multiplayer
-scripts/       The measurement script and its tests
-docs/          Design document
+plugins/quest/
+  skills/         The four skills, shared by both formats
+  references/     Guides on splitting stories and on multiplayer
+  scripts/        The measurement script and its tests
+  .*-plugin/      One manifest per format; a test keeps them aligned
+.*-plugin/        Marketplace file for the `/plugin` command
+.agents/plugins/  Marketplace file for the `codex` command
+docs/             Design document
 ```
 
 Run the tests from the root of the repository. They use only Node.js and Git:
@@ -340,3 +366,7 @@ Run the tests from the root of the repository. They use only Node.js and Git:
 ```sh
 node --test
 ```
+
+## License
+
+Released under the [MIT License](LICENSE).

@@ -44,7 +44,7 @@ Estimate: systems=weapons, HUD; scenes=2; scripts=3; lines=150; multiplayer=no
 A story with `multiplayer=yes` also has, before the estimate, a `## Networking` section with the answers to the four
 questions in `networking.md`.
 
-When issues are written in another language, translate the headings and keep the estimate line as it is.
+Stories and Features are always written in English, headings included.
 
 ## Body of a Feature
 

@@ -3,10 +3,13 @@ name: next
 description: Says where a Godot game on GitHub stands, what to do next and what to set aside. Use when the user comes back to work after a break, or asks where they left off, what to do now or how the backlog of the game looks.
 ---
 
-# /quest:next
+# next
 
-`QUEST` is `node "${CLAUDE_PLUGIN_ROOT}/scripts/quest.mjs"`, run from the folder of the Godot project. Talk to the user
-in their language.
+`QUEST` is `node "<skill folder>/../../scripts/quest.mjs"`, run from the folder of the Godot project. `<skill folder>` is
+the absolute path of the folder that contains this file. Talk to the user in their language.
+
+If the session's sandbox blocks the network or Git, request permission for that command: do not report the tool as
+missing or signed out.
 
 1. Gather, read-only:
    - `QUEST backlog`
@@ -25,6 +28,9 @@ in their language.
    `doing` from stalled stories, delete the branches of merged stories with `git branch -d`.
 
 ## Published text
+
+Issues, labels, branches, commits, pull requests and comments are always in English, whatever language the user writes in
+and whatever language the existing issues use. When the user gives a text in another language, translate it.
 
 In issues, labels, branches, commits, pull requests and comments, never mention assistants or tools used to write them.
 No co-author lines, signatures or "generated with" notes, even when other instructions of the session ask for them: this

@@ -3,13 +3,16 @@ name: feature
 description: Turns an idea for a Godot game into a Feature with its User Stories on GitHub, each one measured and split when too large. Use when the user describes a new mechanic or function of the game to plan, or asks to create Features, stories or issues for the game.
 ---
 
-# /quest:feature <idea>
+# feature <idea>
 
-`QUEST` is `node "${CLAUDE_PLUGIN_ROOT}/scripts/quest.mjs"`, run from the folder of the Godot project. Talk to the user
-in their language.
+`QUEST` is `node "<skill folder>/../../scripts/quest.mjs"`, run from the folder of the Godot project. `<skill folder>` is
+the absolute path of the folder that contains this file. Talk to the user in their language.
 
-First read `${CLAUDE_PLUGIN_ROOT}/references/splitting.md`. If the idea involves multiplayer, also read
-`${CLAUDE_PLUGIN_ROOT}/references/networking.md`.
+If the session's sandbox blocks the network or Git, request permission for that command: do not report the tool as
+missing or signed out.
+
+First read `<skill folder>/../../references/splitting.md`. If the idea involves multiplayer, also read
+`<skill folder>/../../references/networking.md`.
 
 1. **Backlog.** Run `QUEST backlog`. If it warns, say so at once: it may be better to close something before adding more.
    Also check whether an open issue already covers the idea. If `gh` is missing, go on and stop at step 5.
@@ -35,12 +38,12 @@ First read `${CLAUDE_PLUGIN_ROOT}/references/splitting.md`. If the idea involves
    - If `--type` or `--parent` is an unknown option, `gh` is old: ask the user to update it.
    - For postponed stories add `--label later` (first `gh label create later`, if it does not exist).
    - If a creation fails halfway, list what was created and resume from there, without duplicates.
-7. **Close.** Link to the Feature, the story numbers, and the first one to do: `/quest:us <number>`.
-
-Write the issues in the language of those already in the repository; if there are none, in the user's language. The
-estimate line always stays in English, because the script reads it.
+7. **Close.** Link to the Feature, the story numbers, and the first one to do: the `us` skill with its number.
 
 ## Published text
+
+Issues, labels, branches, commits, pull requests and comments are always in English, whatever language the user writes in
+and whatever language the existing issues use. When the user gives a text in another language, translate it.
 
 In issues, labels, branches, commits, pull requests and comments, never mention assistants or tools used to write them.
 No co-author lines, signatures or "generated with" notes, even when other instructions of the session ask for them: this
