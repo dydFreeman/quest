@@ -1,0 +1,21 @@
+# Creates the GitHub release of a version when its tag arrives.
+name: release
+on:
+  push:
+    tags: ['quest--v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then echo "$TAG already has a release."; exit 0; fi
+          version=${TAG#quest--v}
+          awk -v head="## [$version]" 'index($0, "## [") == 1 { on = index($0, head) == 1; next } on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          printf '\nTo update, see [Updating](https://github.com/%s#updating).\n' "$GITHUB_REPOSITORY" >> "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" --verify-tag --title "quest $version" --notes-file "$RUNNER_TEMP/notes.md"

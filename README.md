@@ -14,6 +14,7 @@ It advises; it never blocks. The final decision is always yours.
 - [How it works](#how-it-works)
 - [Requirements](#requirements)
 - [Installation](#installation)
+- [Updating](#updating)
 - [Getting started](#getting-started)
 - [Skills](#skills)
 - [Scope limits](#scope-limits)
@@ -24,7 +25,6 @@ It advises; it never blocks. The final decision is always yours.
 - [Command-line reference](#command-line-reference)
 - [Troubleshooting](#troubleshooting)
 - [Current limitations](#current-limitations)
-- [Development](#development)
 - [License](#license)
 
 ## Why quest
@@ -84,27 +84,26 @@ access them.
 
 ### 1. Install the plugin
 
-The repository contains one plugin that works with two command-line tools. Use the commands of the one you have,
-replacing `<owner>` with the account that hosts this repository.
+The repository contains one plugin that works with two command-line tools. Use the commands of the one you have.
 
 **If your tool has the `/plugin` command**, type in a session:
 
 ```text
-/plugin marketplace add <owner>/quest
+/plugin marketplace add dydFreeman/quest
 /plugin install quest@quest
 ```
 
 **If you use the `codex` command**, run in a terminal:
 
 ```sh
-codex plugin marketplace add <owner>/quest
+codex plugin marketplace add dydFreeman/quest
 codex plugin add quest@quest
 ```
 
 Older versions have no `codex plugin add`: after the first command, start `codex`, type `/plugins` and install `quest`
 from the list. The desktop app uses the same configuration; restart it after installing.
 
-In both cases, start a new session after installing. A local clone works too: pass its path instead of `<owner>/quest`.
+In both cases, start a new session after installing. A local clone works too: pass its path instead of `dydFreeman/quest`.
 If the repository is private, your Git credentials must be able to read it.
 
 ### 2. Run the guided setup
@@ -155,6 +154,30 @@ looks like this:
   "godot": "C:\\Games\\Godot\\Godot_v4.7.1-stable_win64_console.exe"
 }
 ```
+
+## Updating
+
+New versions are not announced inside the tool. The [changelog](CHANGELOG.md) lists what changed, and marks with
+**Action needed** what you have to do yourself. The simplest way to update is to ask:
+
+```text
+/quest:update
+```
+
+The skill updates the plugin and tells you what is new. To do it yourself, run in a terminal:
+
+| Tool | Commands |
+|---|---|
+| `claude` | `claude plugin marketplace update quest`, then `claude plugin update quest@quest` |
+| `codex` | `codex plugin marketplace upgrade quest` |
+
+Then start a new session; where the `/plugin` command exists, `/reload-plugins` is enough. If you installed from a local
+clone, update the clone with `git pull`.
+
+**Automatic updates.** Where the `/plugin` command exists, they are off by default for this marketplace. To turn them on,
+type `/plugin`, open **Marketplaces**, select `quest` and turn on auto-update.
+
+Versions before 0.4.0 do not have `/quest:update`: use the commands above the first time.
 
 ## Getting started
 
@@ -208,6 +231,10 @@ overloaded.
 
 When all the stories of a Feature are closed, it asks whether to close the Feature, keep it open or add stories. A
 Feature is never closed automatically.
+
+### `/quest:update`
+
+Updates `quest` to the latest version and tells you what changed. See [Updating](#updating).
 
 ### What needs your confirmation
 
@@ -370,25 +397,6 @@ errors; `2` when something is missing or the command is not valid.
 - Only Godot 4 is supported.
 - With `codex`, the sandbox can ask for your permission before commands that use the network, such as `gh`, or that write
   to the Git repository.
-
-## Development
-
-```text
-plugins/quest/
-  skills/         The skills, shared by both formats
-  references/     Guides on splitting stories and on multiplayer
-  scripts/        The measurement script and its tests
-  .*-plugin/      One manifest per format; a test keeps them aligned
-.*-plugin/        Marketplace file for the `/plugin` command
-.agents/plugins/  Marketplace file for the `codex` command
-docs/             Design document
-```
-
-Run the tests from the root of the repository. They use only Node.js and Git:
-
-```sh
-node --test
-```
 
 ## License
 
