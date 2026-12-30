@@ -125,9 +125,11 @@ function activeBacklog(issues) {
   const later = new Set(issues.filter(parked).map(i => i.number))
   return issues.filter(i => !later.has(i.number) && !later.has(i.parent))
 }
+// It had stories and all of them are closed. Whether the Feature is finished is up to the user.
+export const noStoriesLeft = i => i.feature && i.stories?.total > 0 && i.stories.completed === i.stories.total
 export function judgeBacklog(issues, limits) {
   const active = activeBacklog(issues)
-  const features = active.filter(i => i.feature)
+  const features = active.filter(i => i.feature && !noStoriesLeft(i))
   const doing = active.filter(i => !i.feature && i.labels.includes('doing'))
   const out = []
   if (features.length > limits.features) out.push(`open Features: ${features.length} (max ${limits.features})`)
@@ -152,12 +154,12 @@ function readIssues() {
     repository(owner: $owner, name: $name) {
       issues(states: OPEN, first: 100, after: $endCursor, orderBy: {field: CREATED_AT, direction: ASC}) {
         pageInfo { hasNextPage endCursor }
-        nodes { number title issueType { name } parent { number } labels(first: 50) { nodes { name } } }
+        nodes { number title issueType { name } parent { number } subIssuesSummary { total completed } labels(first: 50) { nodes { name } } }
       } } }`
   const pages = JSON.parse(gh('api', 'graphql', '--paginate', '--slurp', '-F', 'owner={owner}', '-F', 'name={repo}', '-f', `query=${query}`))
   return pages.flatMap(p => p.data.repository.issues.nodes).map(n => {
     const labels = n.labels.nodes.map(l => l.name)
-    return { number: n.number, title: n.title, labels, parent: n.parent?.number ?? null, feature: n.issueType?.name === 'Feature' || labels.includes('feature') }
+    return { number: n.number, title: n.title, labels, parent: n.parent?.number ?? null, stories: n.subIssuesSummary, feature: n.issueType?.name === 'Feature' || labels.includes('feature') }
   })
 }
 function readUs(number) {
@@ -417,6 +419,7 @@ function main([command, ...args]) {
       const shown = new Set(issues.filter(i => i.feature).map(i => i.number))
       for (const f of issues.filter(i => i.feature)) {
         show(f)
+        if (noStoriesLeft(f)) console.log('  no open stories left: ask the user whether to close it, keep it open or add stories')
         for (const u of issues.filter(i => i.parent === f.number && !i.feature)) { show(u, '  '); shown.add(u.number) }
       }
       const loose = issues.filter(i => !shown.has(i.number))

@@ -24,7 +24,11 @@ missing or signed out.
      the first story of the Feature already begun, and only then open a new one.
    - **To set aside:** if the backlog warns, which Features or stories to mark `later` and why. Prefer what is not needed
      to have a playable game.
-3. Only after a yes: `gh issue edit <n> --add-label later` (if the label does not exist, `gh label create later`), remove
+   - **Features with no open stories left**, when the backlog reports any: say which ones and ask what to do with each:
+     close it, keep it open, or add stories.
+3. Never close a Feature on your own, even when all its stories are closed: ask every time, and run
+   `gh issue close <n>` only after a yes for that Feature. An earlier yes does not cover another one.
+4. Only after a yes: `gh issue edit <n> --add-label later` (if the label does not exist, `gh label create later`), remove
    `doing` from stalled stories, delete the branches of merged stories with `git branch -d`.
 
 ## Published text

@@ -68,7 +68,9 @@ If something is wrong, find the cause before fixing it, then repeat the verifica
   you wrote down.
 - After the user's yes: `git push -u origin <branch>` and `gh pr create` with `--title` and `--body-file`. The body says
   what the player sees and how it was tested, and ends with `Closes #<n>`.
-- The user does the merge.
+- The user does the merge. The pull request closes the story only: never add the Feature to `Closes`. Once merged, if
+  `QUEST backlog` reports no open stories left in the Feature, ask whether to close it, keep it open or add stories.
+  Never close it without a yes, given for that Feature.
 - For the ideas written down, propose `later` issues only when they are worth it. Create them after a yes.
 
 ## Published text

@@ -181,6 +181,9 @@ Turns an idea into a Feature and an ordered list of User Stories. It reads the c
 five questions, and starts from the smallest version you can play. Every story is measured, and oversized ones are
 divided before anything is created, unless you choose to keep them as they are.
 
+You do not need to write any issue beforehand: after your confirmation, the skill creates them on GitHub. It can also add
+stories to a Feature that already exists. To check issues you wrote yourself, use `/quest:scope <number>`.
+
 ### `/quest:scope [idea | number | nothing]`
 
 Answers the question "am I overdoing it?". It is read-only.
@@ -203,11 +206,15 @@ limits, the skill stops and proposes to close what is already playable.
 Summarises where you left off, recommends one next action, and suggests what to set aside when the backlog is
 overloaded.
 
+When all the stories of a Feature are closed, it asks whether to close the Feature, keep it open or add stories. A
+Feature is never closed automatically.
+
 ### What needs your confirmation
 
 | Action | Behaviour |
 |---|---|
 | Creating Features and stories | Only after you agree |
+| Closing a Feature | Never automatic: you are asked every time |
 | Pushing and opening a pull request | Only after you agree |
 | Postponing stories or deleting merged branches | Only after you agree |
 | Declaring the playtest successful | Always yours |
@@ -227,7 +234,7 @@ A warning appears only when a value goes **over** its limit.
 | `growth` | 1.5 | Actual lines divided by estimated lines |
 | `storiesPerFeature` | 7 | Open stories in one Feature |
 | `doing` | 1 | Stories in progress at the same time |
-| `features` | 2 | Open Features that are not postponed |
+| `features` | 2 | Open Features that are not postponed and still have stories to do |
 
 The defaults are starting points, not rules. To adjust them for one game, create `quest.json` next to `project.godot`
 with only the values you want to change. The file is personal and stays out of version control:
@@ -357,7 +364,8 @@ errors; `2` when something is missing or the command is not valid.
 - Issues, commits and command output are produced in English only (see [Language](#language)).
 - The Godot check has been tried with Godot 4.7 on Windows. Other systems and C# builds are covered by automated tests
   only.
-- Creating and reading issues has not been tested end to end with a live GitHub account yet.
+- The GitHub steps, from creating a Feature to merging the pull request of a story, have been tried on a private personal
+  repository, not on one owned by an organization.
 - The workflow is designed for one developer per game. It has no roles, assignments or approvals.
 - Only Godot 4 is supported.
 - With `codex`, the sandbox can ask for your permission before commands that use the network, such as `gh`, or that write

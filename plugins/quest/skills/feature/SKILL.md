@@ -15,7 +15,8 @@ First read `<skill folder>/../../references/splitting.md`. If the idea involves 
 `<skill folder>/../../references/networking.md`.
 
 1. **Backlog.** Run `QUEST backlog`. If it warns, say so at once: it may be better to close something before adding more.
-   Also check whether an open issue already covers the idea. If `gh` is missing, go on and stop at step 5.
+   Also check whether an open issue already covers the idea. If it extends an open Feature, propose adding the stories to
+   it instead of creating a new one. If `gh` is missing, go on and stop at step 5.
 2. **Understand.** Read the code and scenes the idea touches. Then ask at most 5 questions, one at a time, and only when
    the answer changes the stories and cannot be found in the project. The first thing to settle: what is the smallest
    version that can already be played?
