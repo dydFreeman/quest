@@ -1,14 +1,14 @@
 {
   "name": "quest",
-  "version": "0.4.0",
-  "description": "Manages the Features and User Stories of a Godot game on GitHub, warns when they are too large and proposes how to split them.",
+  "version": "0.5.0",
+  "description": "Manages the Features and User Stories of a Godot game, on GitHub or in local files, warns when they are too large and proposes how to split them.",
   "license": "MIT",
   "keywords": ["godot", "gamedev", "github", "user-stories", "scope"],
   "skills": "./skills/",
   "interface": {
     "displayName": "quest",
     "shortDescription": "Scope control and stories for Godot games",
-    "longDescription": "Turns ideas for a Godot game into Features and User Stories on GitHub, measures how large each one really is, and proposes how to split the work when it grows too much.",
+    "longDescription": "Turns ideas for a Godot game into Features and User Stories, on GitHub or in local files, measures how large each one really is, and proposes how to split the work when it grows too much.",
     "developerName": "The quest contributors",
     "category": "Productivity",
     "capabilities": ["Interactive", "Read", "Write"],

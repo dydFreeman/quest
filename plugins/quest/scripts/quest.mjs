@@ -4,6 +4,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { delimiter, dirname, join, resolve } from 'node:path'
+import { compareStory, isQuestFolder, readRules, readText, showRules, storyRules } from './rules.mjs'
 
 export const DEFAULTS = {
   systems: 2, scenes: 3, scripts: 5, lines: 250, // per story
@@ -162,9 +163,63 @@ function readIssues() {
     return { number: n.number, title: n.title, labels, parent: n.parent?.number ?? null, stories: n.subIssuesSummary, feature: n.issueType?.name === 'Feature' || labels.includes('feature') }
   })
 }
-function readUs(number) {
+function readUs(root, number) {
   if (!/^\d+$/.test(number ?? '')) throw new Error(`invalid story number: ${number}`)
+  const local = localBacklog(root)
+  if (local) {
+    const found = local.issues.find(i => i.number === Number(number))
+    if (!found) throw new Error(`#${number} is not in backlog/`)
+    return found
+  }
   return JSON.parse(gh('issue', 'view', number, '--json', 'title,body'))
+}
+
+// Same objects as readIssues, closed ones included; null when the game uses GitHub.
+export function localBacklog(root) {
+  if (!isQuestFolder(root, 'backlog')) return null
+  const branches = (tryGit(root, 'for-each-ref', '--format=%(refname:short)', 'refs/heads/us/') ?? '').split('\n')
+  const started = new Set(branches.map(b => Number(/^us\/(\d+)-/.exec(b)?.[1])))
+  const problems = []
+  const issues = []
+  for (const name of readdirSync(join(root, 'backlog'))) {
+    const number = Number(/^(\d+)\b.*\.md$/i.exec(name)?.[1] ?? NaN)
+    if (Number.isNaN(number)) continue
+    const problem = text => problems.push(`backlog/${name}: ${text}`)
+    const text = readText(join(root, 'backlog', name))
+    const [, header, body] = /^---\n([^]*?)\n---(?:\n([^]*))?$/.exec(text) ?? []
+    if (header === undefined) { problem('no header between two --- lines'); continue }
+    const fields = Object.fromEntries(header.split('\n').filter(l => l.trim()).map(l => {
+      const [key, ...value] = l.split(':')
+      return [key.trim(), value.join(':').trim()]
+    }))
+    for (const key of Object.keys(fields)) if (!['type', 'feature', 'status'].includes(key)) problem(`unknown field "${key}"`)
+    const { type, status, feature: parent } = fields
+    if (!['feature', 'story'].includes(type)) problem('type must be feature or story')
+    if (!['open', 'later', 'done'].includes(status)) problem('status must be open, later or done')
+    if (parent !== undefined && (type !== 'story' || !/^\d+$/.test(parent))) problem('feature must be a number, and only in a story')
+    const title = /^# +(.+)$/m.exec(body ?? '')?.[1].trim()
+    if (!title) problem('no "# " title')
+    if (issues.some(i => i.number === number)) problem(`number ${number} is already used`)
+    const labels = status === 'later' ? ['later'] : type === 'story' && status === 'open' && started.has(number) ? ['doing'] : []
+    issues.push({ name, number, title, body: body ?? '', feature: type === 'feature', parent: parent ? Number(parent) : null, status, labels })
+  }
+  for (const i of issues) {
+    if (i.parent !== null && !issues.some(f => f.feature && f.number === i.parent)) problems.push(`backlog/${i.name}: #${i.parent} is not a Feature`)
+    const stories = issues.filter(s => s.parent === i.number)
+    i.stories = { total: stories.length, completed: stories.filter(s => s.status === 'done').length }
+  }
+  if (problems.length) throw new Error(`the backlog has files to correct:\n  ${problems.join('\n  ')}`)
+  issues.sort((a, b) => a.number - b.number)
+  return { issues, next: Math.max(0, ...issues.map(i => i.number)) + 1 }
+}
+
+// Every story, closed ones included, for the rules. Issues closed as not planned changed nothing in the game.
+function readStories(root) {
+  const local = localBacklog(root)
+  if (local) return local.issues.filter(i => !i.feature).map(i => ({ ...i, closed: i.status === 'done', later: i.status === 'later' }))
+  // ponytail: one call with at most 1000 issues, paginate if a game ever has more.
+  const issues = JSON.parse(gh('issue', 'list', '--state', 'all', '--limit', '1000', '--json', 'number,title,body,state,stateReason,labels'))
+  return issues.filter(i => i.stateReason !== 'NOT_PLANNED').map(i => ({ ...i, closed: i.state === 'CLOSED', later: i.labels.some(l => l.name === 'later') }))
 }
 
 const IGNORED_ERRORS = /still in use at exit|in use exist at exit/ // shutdown noise, not an error of the game
@@ -340,19 +395,24 @@ export function runGodot(dir, exe, spawn = spawnSync) {
 }
 
 function check(root) {
-  const auth = spawnSync('gh', ['auth', 'status'], { encoding: 'utf8' })
+  const local = isQuestFolder(root, 'backlog')
+  const auth = local ? null : spawnSync('gh', ['auth', 'status'], { encoding: 'utf8' })
   const exe = findGodot()
   const godot = exe && isFile(exe) ? godotVersion(exe) : null
   const mismatch = godot && compareVersions(godot, projectInfo(root))
   const items = [
     ['git repository', !!tryGit(root, 'rev-parse', '--git-dir'), 'git init'],
-    ['gh installed', !auth.error, 'get it from https://cli.github.com, then open a new terminal'],
-    ['gh signed in to GitHub', !auth.error && auth.status === 0, 'gh auth login'],
+    ...(local ? [] : [
+      ['gh installed', !auth.error, 'get it from https://cli.github.com, then open a new terminal; or run the setup skill to keep the backlog in local files'],
+      ['gh signed in to GitHub', !auth.error && auth.status === 0, 'gh auth login'],
+    ]),
     ['Godot', !!godot, exe ? `${exe} does not start, run the setup skill` : NOT_CONFIGURED],
     ['project.godot', existsSync(join(root, 'project.godot')), 'open the folder of the Godot project'],
   ]
   for (const [name, ok, fix] of items) console.log(ok ? `ok      ${name}` : `MISSING ${name}: ${fix}`)
   if (mismatch) console.log(`WARNING ${mismatch}`)
+  console.log(`backlog: ${local ? 'local files, in backlog/' : 'GitHub'}`)
+  console.log(`rules: ${isQuestFolder(root, 'rules') ? 'in rules/' : 'none'}`)
   console.log(`commit email: ${tryGit(root, 'config', 'user.email') ?? 'not set'}`)
   return items.every(([, ok]) => ok) ? 0 : 2
 }
@@ -370,7 +430,8 @@ const USAGE = `usage: quest.mjs <command>
   setup [--godot <path>]         find Godot, or save its path in ~/.quest.json
   estimate "<line>" | --us <n>   judge an estimate (${ESTIMATE_FORMAT})
   diff [--us <n>] [--base <ref>] measure the work in progress
-  backlog                        open Features and stories on GitHub
+  backlog                        open Features and stories
+  rules [--us <n>]               the rules of the game, or those a story changes
   godot                          import and start the project without a window`
 
 function main([command, ...args]) {
@@ -388,7 +449,7 @@ function main([command, ...args]) {
     case 'check': return check(root)
     case 'setup': return setup(root, options.godot)
     case 'estimate': {
-      const us = options.us === undefined ? null : readUs(options.us)
+      const us = options.us === undefined ? null : readUs(root, options.us)
       const e = parseEstimate(us ? us.body : words.join(' '))
       if (!e) throw new Error(`${us ? `story #${options.us} has no valid estimate` : 'invalid estimate'}. Format: ${ESTIMATE_FORMAT}`)
       if (us) console.log(`Story #${options.us}: ${us.title}`)
@@ -403,7 +464,7 @@ function main([command, ...args]) {
       let estimate = null
       if (options.us !== undefined) {
         try {
-          estimate = parseEstimate(readUs(options.us).body)
+          estimate = parseEstimate(readUs(root, options.us).body)
           console.log(estimate ? `Estimated: ${describe(estimate)}` : `Estimate: missing or invalid in story #${options.us}, comparison skipped`)
         } catch (e) { console.log(`Estimate: not read (${e.message})`) }
       }
@@ -414,7 +475,8 @@ function main([command, ...args]) {
     }
     case 'backlog': {
       const limits = loadConfig(root)
-      const issues = readIssues()
+      const local = localBacklog(root)
+      const issues = local ? local.issues.filter(i => i.status !== 'done') : readIssues()
       const show = (i, pad = '') => console.log(`${pad}#${i.number} ${i.title}${i.labels.length ? ` [${i.labels.join(', ')}]` : ''}`)
       const shown = new Set(issues.filter(i => i.feature).map(i => i.number))
       for (const f of issues.filter(i => i.feature)) {
@@ -425,7 +487,25 @@ function main([command, ...args]) {
       const loose = issues.filter(i => !shown.has(i.number))
       if (loose.length) { console.log('Without an open Feature:'); loose.forEach(i => show(i, '  ')) }
       if (!issues.length) console.log('No open issues.')
+      if (local) console.log(`Next number: ${local.next}`)
       verdict(judgeBacklog(issues, limits), 'TOO MUCH IN PROGRESS')
+      return 0
+    }
+    case 'rules': {
+      const found = readRules(root)
+      if (!found) throw new Error('this game has no rules yet: run the rules skill to start them')
+      if (options.us !== undefined) {
+        const us = readUs(root, options.us)
+        const states = compareStory({ number: Number(options.us), body: us.body }, found.rules)
+        console.log(`Story #${options.us}: ${us.title}`)
+        for (const s of states) console.log(`  ${s.state}: ${s.action} ${s.system} / ${s.name}${s.why ? ` (${s.why})` : ''}`)
+        if (!states.length) console.log('  It changes no rules.')
+        verdict([...storyRules(us.body).problems, ...states.filter(s => s.state === 'conflict').map(s => `${s.system} / ${s.name}: ${s.why}`)], 'TO REVIEW')
+        return 0
+      }
+      let stories = null
+      try { stories = readStories(root) } catch (e) { console.log(`Stories: not read (${e.message})`) }
+      verdict(showRules(found, stories), 'TO REVIEW')
       return 0
     }
     case 'godot': {

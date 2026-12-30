@@ -3,6 +3,15 @@
 What changes for people who use `quest`, newest version first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.5.0] - 2026-12-30
+
+### Added
+
+- The backlog can live in Markdown files inside the game's repository, without GitHub, an account or the network.
+  `/quest:setup` asks which one you prefer. Games that already use GitHub keep working as before.
+- `/quest:rules` and the optional `rules/` folder: what the game does today, how each rule is verified and which stories
+  shaped it. New ideas are compared with the rules, and every finished story keeps them up to date.
+
 ## [0.4.0] - 2026-12-30
 
 ### Added

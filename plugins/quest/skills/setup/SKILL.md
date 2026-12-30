@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Guides the first configuration of quest for a Godot game - GitHub CLI and sign-in, path of the Godot executable, Git repository and commit email. Use when the user asks to set up or configure quest, Godot or gh for the plugin, or when another quest skill reports that something is missing.
+description: Guides the first configuration of quest for a Godot game - backlog on GitHub or in local files, GitHub CLI and sign-in, path of the Godot executable, Git repository and commit email. Use when the user asks to set up or configure quest, Godot or gh for the plugin, or when another quest skill reports that something is missing.
 ---
 
 # setup
@@ -14,7 +14,23 @@ not report the tool as missing or signed out.
 Start with `QUEST check` and go only through the steps that need something. Do one step at a time. Install, create or
 change something only after a yes. Never use environment variables for the configuration.
 
-## 1. GitHub CLI
+## 1. Where the backlog lives
+
+Features and stories can live on GitHub or in files inside the game's repository.
+
+- `QUEST check` prints `backlog: local files`: already chosen. Do not ask again.
+- `gh` works and `gh issue list --state all --limit 1` finds an issue: the game already uses GitHub. Do not ask.
+- Otherwise ask, and wait for the answer:
+  - **GitHub**: issues and pull requests, visible from the website and the phone. Needs an account and the network.
+  - **Local files**: Markdown files in `backlog/`, versioned with the game. No account and no network. They suit any Git
+    server too. Whoever can read the repository can read them.
+
+  Existing issues are not moved from one to the other.
+
+For local files, skip step 2 and the GitHub repository of step 4. At the end of step 4, follow "Creating the backlog" in
+`<skill folder>/../../references/local-backlog.md`.
+
+## 2. GitHub CLI
 
 - Missing: propose the installation for the user's system. Windows: `winget install --id GitHub.cli`. macOS:
   `brew install gh`. Linux: <https://github.com/cli/cli/blob/trunk/docs/install_linux.md>.
@@ -24,7 +40,7 @@ change something only after a yes. Never use environment variables for the confi
   passwords, tokens or codes. Then show the account with `gh auth status` and ask whether it is the right one for this
   game.
 
-## 2. Godot
+## 3. Godot
 
 1. `QUEST setup` lists the Godot builds found and compares them with the version of the project.
 2. Let the user choose. Recommend the build with the same version as the project, and the .NET build when the project
@@ -39,7 +55,7 @@ change something only after a yes. Never use environment variables for the confi
 
 `~/.quest.json` belongs to this computer and is outside every repository. Never copy its content into the project.
 
-## 3. Game repository
+## 4. Game repository
 
 - No Git repository: propose `git init -b main`, a `.gitignore` with `.godot/`, and a first commit. Before committing,
   settle the email below.
@@ -49,11 +65,14 @@ change something only after a yes. Never use environment variables for the confi
 - `QUEST setup` keeps `quest.json`, the optional limits of the project, out of version control. If it says the file is
   already versioned, explain it and propose `git rm --cached quest.json`.
 
-## 4. Final check
+- `QUEST check` prints `rules: none`: propose once to keep the rules of the game, what it does today and how each rule is
+  verified. It is optional. After a yes, follow the `rules` skill once the setup is finished.
+
+## 5. Final check
 
 Run `QUEST check` again, then `QUEST godot` if Godot is configured. Report what is ready, what is still missing and who
 has to do it. Do not call the setup complete while something is `MISSING`. Then suggest the `feature` skill to start, or
-the `next` skill if the repository already has issues.
+the `next` skill if the backlog already has stories.
 
 ## Published text
 

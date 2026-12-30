@@ -24,7 +24,7 @@
 | it is a level | a walkable path with simple shapes, then dressing |
 | it saves or loads | saving a single value, then the rest |
 
-What is left out is not lost: it becomes a story with the `later` label, only if it is really needed.
+What is left out is not lost: it becomes a postponed story (`later`), only if it is really needed.
 
 ## Body of a story
 
@@ -44,6 +44,8 @@ Estimate: systems=weapons, HUD; scenes=2; scripts=3; lines=150; multiplayer=no
 A story with `multiplayer=yes` also has, before the estimate, a `## Networking` section with the answers to the four
 questions in `networking.md`.
 
+When the game keeps its rules in `rules/`, a story that changes them has a `## Rules` section: see `rules.md`.
+
 Stories and Features are always written in English, headings included.
 
 ## Body of a Feature
@@ -56,7 +58,7 @@ Stories and Features are always written in English, headings included.
 - <...>
 ```
 
-The list of stories does not go in the text: they are its sub-issues.
+The list of stories does not go in the text: each story names its Feature.
 
 ## The estimate line
 

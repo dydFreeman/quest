@@ -3,6 +3,6 @@
   "owner": { "name": "quest" },
   "description": "Plugins for developing games with Godot.",
   "plugins": [
-    { "name": "quest", "source": "./plugins/quest", "description": "Features and User Stories for Godot games on GitHub, with scope control." }
+    { "name": "quest", "source": "./plugins/quest", "description": "Features and User Stories for Godot games, on GitHub or in local files, with scope control." }
   ]
 }

@@ -1,6 +1,6 @@
 {
   "name": "quest",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "license": "MIT",
-  "description": "Manages the Features and User Stories of a Godot game on GitHub, warns when they are too large and proposes how to split them."
+  "description": "Manages the Features and User Stories of a Godot game, on GitHub or in local files, warns when they are too large and proposes how to split them."
 }

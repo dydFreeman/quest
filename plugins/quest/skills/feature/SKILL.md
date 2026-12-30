@@ -1,6 +1,6 @@
 ---
 name: feature
-description: Turns an idea for a Godot game into a Feature with its User Stories on GitHub, each one measured and split when too large. Use when the user describes a new mechanic or function of the game to plan, or asks to create Features, stories or issues for the game.
+description: Turns an idea for a Godot game into a Feature with its User Stories, on GitHub or in local files, each one measured and split when too large. Use when the user describes a new mechanic or function of the game to plan, or asks to create Features, stories or issues for the game.
 ---
 
 # feature <idea>
@@ -11,17 +11,23 @@ the absolute path of the folder that contains this file. Talk to the user in the
 If the session's sandbox blocks the network or Git, request permission for that command: do not report the tool as
 missing or signed out.
 
+If `QUEST check` prints `backlog: local files`, read `<skill folder>/../../references/local-backlog.md`: it replaces
+every `gh` command below, issues and pull requests included.
+
 First read `<skill folder>/../../references/splitting.md`. If the idea involves multiplayer, also read
 `<skill folder>/../../references/networking.md`.
 
-1. **Backlog.** Run `QUEST backlog`. If it warns, say so at once: it may be better to close something before adding more.
-   Also check whether an open issue already covers the idea. If it extends an open Feature, propose adding the stories to
-   it instead of creating a new one. If `gh` is missing, go on and stop at step 5.
+1. **Backlog.** Run `QUEST check` and `QUEST backlog`. If it warns, say so at once: it may be better to close something
+   before adding more. Also check whether an open issue already covers the idea. If it extends an open Feature, propose
+   adding the stories to it instead of creating a new one. If `gh` is missing, go on and stop at step 5.
+   If `QUEST check` prints `rules: in rules/`, read `<skill folder>/../../references/rules.md` and the files in `rules/` of
+   the systems involved. If the idea contradicts a rule, quote the rule and ask: change it, or change the idea?
 2. **Understand.** Read the code and scenes the idea touches. Then ask at most 5 questions, one at a time, and only when
    the answer changes the stories and cannot be found in the project. The first thing to settle: what is the smallest
    version that can already be played?
 3. **Split.** Write the stories with the template in `splitting.md`, in the order they will be done. The first one is the
    smallest playable version.
+   When the game has rules, add the `## Rules` section to the stories that change them.
 4. **Measure.** For each story run `QUEST estimate "<estimate line>"`. If it is `TOO LARGE`, split it and measure again.
    Do not adjust the numbers to make it pass. If the user wants to keep it as it is, that is fine: note it and go on.
    With more stories than the limit per Feature, propose two Features or move the polish to `later`.

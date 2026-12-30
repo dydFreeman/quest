@@ -1,9 +1,9 @@
 # quest
 
-**Scope control and backlog management for solo Godot developers, built on GitHub Issues.**
+**Scope control and backlog management for solo Godot developers, on GitHub Issues or in local files.**
 
 `quest` is a plugin that helps you plan and build a Godot 4 game one playable step at a time. It turns ideas into
-Features and User Stories on GitHub, measures how large each story really is, and tells you when you are taking on too
+Features and User Stories, measures how large each story really is, and tells you when you are taking on too
 much, together with a concrete proposal for splitting the work.
 
 It advises; it never blocks. The final decision is always yours.
@@ -20,6 +20,9 @@ It advises; it never blocks. The final decision is always yours.
 - [Scope limits](#scope-limits)
 - [Estimates](#estimates)
 - [GitHub conventions](#github-conventions)
+- [Local files](#local-files)
+- [Rules of the game](#rules-of-the-game)
+- [Language](#language)
 - [Multiplayer](#multiplayer)
 - [Verification](#verification)
 - [Command-line reference](#command-line-reference)
@@ -38,17 +41,17 @@ audio, and multiplayer is added before the mechanic is fun on a single machine.
    class" is not.
 2. **Size is measured, not felt.** A small script applies the same limits every time, before the work starts (on the
    estimate) and while it is in progress (on the actual changes).
-3. **State lives in GitHub and Git.** There is no separate database or tracking file. You can read and edit the
-   backlog from the GitHub website or your phone.
+3. **State lives where you can read it.** You choose: GitHub issues, which you can also edit from the website or your
+   phone, or Markdown files in the game's repository, which need no account and no network.
 
 ## How it works
 
 ```text
- idea ──► /quest:feature ──► Feature + User Stories on GitHub
+ idea ──► /quest:feature ──► Feature + User Stories
                                       │
               ┌───────────────────────┘
               ▼
-        /quest:us <n> ──► branch ──► code ──► checks ──► playtest ──► pull request
+        /quest:us <n> ──► branch ──► code ──► checks ──► playtest ──► pull request or merge
               ▲                       │
               │                 /quest:scope   "Is this getting too big?"
               │
@@ -73,7 +76,7 @@ verdict as it is, then suggests how to divide the story and what to postpone.
 |---|---|---|
 | Node.js 22 or later | Runs the measurement script; no npm packages are installed | Everything |
 | Git | Measures the work in progress | Everything except judging a written estimate |
-| [GitHub CLI](https://cli.github.com/) (`gh`), signed in | Reads and creates issues and pull requests | Backlog, Features, User Stories |
+| [GitHub CLI](https://cli.github.com/) (`gh`), signed in | Reads and creates issues and pull requests | Only games that keep the backlog on GitHub |
 | Godot 4 | Imports and starts the project without a window | Automatic verification |
 | .NET SDK | Builds C# scripts | Projects containing a `.csproj` file |
 
@@ -117,17 +120,19 @@ Open a session in your game's folder and run:
 The skill checks what is missing and goes through it with you, one step at a time. Nothing is installed or changed
 without your confirmation:
 
-1. **GitHub CLI.** Proposes the installation, then asks you to sign in with `gh auth login` in your own terminal.
-2. **Godot.** Searches this computer, compares the version of each build with the one your project uses, and saves the
+1. **Backlog.** Asks whether to keep Features and stories on GitHub or in [local files](#local-files).
+2. **GitHub CLI.** Only for GitHub: proposes the installation, then asks you to sign in with `gh auth login` in your own
+   terminal.
+3. **Godot.** Searches this computer, compares the version of each build with the one your project uses, and saves the
    one you choose.
-3. **Repository.** Creates what is missing: Git repository, `.gitignore`, private GitHub repository. It also checks the
-   email address of your commits.
-4. **Final check.** Starts the project once without a window and reports what is ready and what is not.
+4. **Repository.** Creates what is missing: Git repository, `.gitignore` and, for GitHub, a private repository. It also
+   checks the email address of your commits.
+5. **Final check.** Starts the project once without a window and reports what is ready and what is not.
 
 ### Manual setup
 
-If you prefer to do it yourself, install the [GitHub CLI](https://github.com/cli/cli#installation) in a recent version,
-run `gh auth login`, and then, from your game's folder:
+If you prefer to do it yourself with GitHub, install the [GitHub CLI](https://github.com/cli/cli#installation) in a
+recent version, run `gh auth login`, and then, from your game's folder:
 
 ```sh
 node <path-to-quest>/plugins/quest/scripts/quest.mjs setup
@@ -183,9 +188,10 @@ Versions before 0.4.0 do not have `/quest:update`: use the commands above the fi
 
 1. Open a session in the folder that contains `project.godot`. The first time, run `/quest:setup`.
 2. Describe an idea: `/quest:feature a grappling hook that pulls the player towards walls`.
-3. Answer a few questions, review the proposed stories, and confirm. The issues are created only at that point.
+3. Answer a few questions, review the proposed stories, and confirm. They are created only at that point.
 4. Start the first story with `/quest:us <number>`.
-5. Play the result, report how it went, and confirm the pull request. You merge it yourself.
+5. Play the result, report how it went, and confirm the pull request, which you merge yourself, or the merge when
+   you use local files.
 6. When you come back after a break, run `/quest:next`.
 
 ## Skills
@@ -195,8 +201,8 @@ You can also simply describe what you want, and the right skill is chosen for yo
 
 ### `/quest:setup`
 
-Configures GitHub CLI, Godot and the repository of your game. Run it once per game, or whenever something is reported as
-missing. See [Installation](#2-run-the-guided-setup).
+Configures the backlog, Godot and the repository of your game. Run it once per game, or whenever something is reported
+as missing. See [Installation](#2-run-the-guided-setup).
 
 ### `/quest:feature <idea>`
 
@@ -204,7 +210,7 @@ Turns an idea into a Feature and an ordered list of User Stories. It reads the c
 five questions, and starts from the smallest version you can play. Every story is measured, and oversized ones are
 divided before anything is created, unless you choose to keep them as they are.
 
-You do not need to write any issue beforehand: after your confirmation, the skill creates them on GitHub. It can also add
+You do not need to write any issue beforehand: after your confirmation, the skill creates them. It can also add
 stories to a Feature that already exists. To check issues you wrote yourself, use `/quest:scope <number>`.
 
 ### `/quest:scope [idea | number | nothing]`
@@ -220,9 +226,9 @@ Answers the question "am I overdoing it?". It is read-only.
 
 ### `/quest:us <number>`
 
-Takes a User Story from issue to pull request: scope check, branch, implementation, verification, playtest and pull
-request. New ideas that come up along the way are written down rather than implemented. If the story outgrows its
-limits, the skill stops and proposes to close what is already playable.
+Takes a User Story from backlog to pull request, or to the merge with local files: scope check, branch, implementation,
+verification, playtest and pull request. New ideas that come up along the way are written down rather than implemented.
+If the story outgrows its limits, the skill stops and proposes to close what is already playable.
 
 ### `/quest:next`
 
@@ -231,6 +237,11 @@ overloaded.
 
 When all the stories of a Feature are closed, it asks whether to close the Feature, keep it open or add stories. A
 Feature is never closed automatically.
+
+### `/quest:rules [system]`
+
+Shows what your game does today, how each rule is verified and what the open stories will change. The first time, it
+proposes the initial rules from your code, and you confirm them. See [Rules of the game](#rules-of-the-game).
 
 ### `/quest:update`
 
@@ -245,7 +256,7 @@ Updates `quest` to the latest version and tells you what changed. See [Updating]
 | Pushing and opening a pull request | Only after you agree |
 | Postponing stories or deleting merged branches | Only after you agree |
 | Declaring the playtest successful | Always yours |
-| Merging | Always yours |
+| Merging | Always yours on GitHub; with local files, only after you agree |
 | Creating the story branch, local commits, adding the `doing` label | Done as part of `/quest:us` |
 
 ## Scope limits
@@ -313,7 +324,74 @@ The estimate is compared with the actual changes later, so it should not be edit
 
 Commits, issues and pull requests are written without automatic signatures or co-author lines.
 
-### Language
+## Local files
+
+The backlog can live in the game's repository instead of GitHub: no account, no network, and any Git server works,
+because the files travel with the code. Choose it in `/quest:setup`, which creates the folder:
+
+```text
+my-game/
+  project.godot
+  backlog/
+    README.md                    marks the folder as the backlog of quest
+    1-grappling-hook.md          a Feature
+    2-hook-pulls-the-player.md   a story of Feature 1
+```
+
+```text
+---
+type: story
+feature: 1
+status: open
+---
+# The hook pulls the player towards walls
+```
+
+| Concept | In the files |
+|---|---|
+| Feature, User Story | `type: feature` or `type: story`, with the number in the file name |
+| In progress | The story is open and its branch `us/<number>-<short-name>` exists |
+| Postponed, closed | `status: later`, `status: done` |
+| Pull request | None: after the playtest and your confirmation, the branch is merged, and the story is closed with it |
+
+You can edit the files by hand. If one is wrong, `quest` says which and why instead of ignoring it. Whoever can read the
+repository can read its backlog. A backlog is not moved between GitHub and local files.
+
+## Rules of the game
+
+The backlog says what you want to do. The rules say what the game already does, so that you can tell whether a new idea
+contradicts something, and what nobody has verified. They are optional: `/quest:setup` proposes them, and `/quest:rules`
+starts them at any time, with GitHub or with local files.
+
+They are Markdown files in the game's repository, one per game system:
+
+```text
+# Hook                                    rules/hook.md
+
+## Range
+The hook reaches walls up to 300 pixels away.
+- Check: test tests/hook_range.gd
+- Story: 2, 5
+```
+
+A story lists only what it changes:
+
+```text
+## Rules
+- Added: hook / Range: the hook reaches walls up to 300 pixels away
+- Changed: movement / Jump: no jumping while hooked
+```
+
+| When | What happens |
+|---|---|
+| `/quest:feature` | The idea is compared with the rules, and contradictions are reported before any code is written |
+| `/quest:us` | Rules about logic become tests. After your playtest, the files are updated in the story's branch, so the merge makes them official |
+| `/quest:rules` | Reports rules not verified, missing tests, repeated rules and finished stories whose rules were forgotten |
+
+A check is a test, a playtest or `none`, which means not verified yet. `/quest:rules` makes sure that a test exists;
+running it is part of `/quest:us`. How the game feels does not need rules.
+
+## Language
 
 You can talk to `quest` in any language and it answers in the same one. Everything it produces is in English:
 
@@ -370,6 +448,7 @@ node <path-to-quest>/plugins/quest/scripts/quest.mjs <command>
 | `estimate --us <n>` | Judges the estimate written in a story |
 | `diff [--us <n>] [--base <ref>]` | Measures the work in progress, optionally against a story's estimate or another base |
 | `backlog` | Lists open Features and stories and judges the workload |
+| `rules [--us <n>]` | Shows the rules of the game and what to review, or compares one story with them |
 | `godot` | Builds C# if present, then imports and starts the project |
 
 Exit codes: `0` when the command completed, including when it reports scope warnings; `1` when the Godot check found
@@ -383,6 +462,8 @@ errors; `2` when something is missing or the command is not valid.
 | `--type` or `--parent` is an unknown option | Update the GitHub CLI |
 | `Godot check: NOT RUN` | Run `/quest:setup`. If the versions differ, choose the build your project uses: another one would convert the project files |
 | `the git repository has no commits yet` | Make a first commit |
+| `the backlog has files to correct` | Correct the files listed, as described in [Local files](#local-files) |
+| `this game has no rules yet` | Run `/quest:rules` to start them, or ignore it: they are optional |
 | `no base branch found` | The repository has no `main` or `master`; pass `--base <branch>` |
 | `Estimate: missing or invalid` | Add or correct the estimate line in the story |
 
@@ -391,8 +472,9 @@ errors; `2` when something is missing or the command is not valid.
 - Issues, commits and command output are produced in English only (see [Language](#language)).
 - The Godot check has been tried with Godot 4.7 on Windows. Other systems and C# builds are covered by automated tests
   only.
-- The GitHub steps, from creating a Feature to merging the pull request of a story, have been tried on a private personal
-  repository, not on one owned by an organization.
+- The GitHub steps, from creating a Feature to merging the pull request of a story, have been tried on a private
+  personal repository, not on one owned by an organization.
+- The backlog lives on GitHub or in local files. Other services, such as GitLab, can host the code but not the backlog.
 - The workflow is designed for one developer per game. It has no roles, assignments or approvals.
 - Only Godot 4 is supported.
 - With `codex`, the sandbox can ask for your permission before commands that use the network, such as `gh`, or that write

@@ -1,6 +1,6 @@
 ---
 name: next
-description: Says where a Godot game on GitHub stands, what to do next and what to set aside. Use when the user comes back to work after a break, or asks where they left off, what to do now or how the backlog of the game looks.
+description: Says where a Godot game stands, what to do next and what to set aside. Use when the user comes back to work after a break, or asks where they left off, what to do now or how the backlog of the game looks.
 ---
 
 # next
@@ -11,8 +11,11 @@ the absolute path of the folder that contains this file. Talk to the user in the
 If the session's sandbox blocks the network or Git, request permission for that command: do not report the tool as
 missing or signed out.
 
+If `QUEST check` prints `backlog: local files`, read `<skill folder>/../../references/local-backlog.md`: it replaces
+every `gh` command below, issues and pull requests included.
+
 1. Gather, read-only:
-   - `QUEST backlog`
+   - `QUEST check` and `QUEST backlog`
    - `git status --short --branch` and `git branch --list "us/*"`
    - `gh pr list --state open --json number,title,headRefName,statusCheckRollup`
    - on a branch `us/<n>-...`: `git log --oneline -5` and `QUEST diff --us <n>`
