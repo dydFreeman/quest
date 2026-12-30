@@ -82,38 +82,7 @@ access them.
 
 ## Installation
 
-### 1. Install and sign in to the GitHub CLI
-
-On Windows:
-
-```powershell
-winget install --id GitHub.cli
-gh auth login
-```
-
-For other systems, follow the [official instructions](https://github.com/cli/cli#installation). Use a recent version:
-`quest` relies on the options for issue types and parent issues.
-
-### 2. Tell quest where Godot is
-
-Either put Godot on your `PATH` or set the `GODOT` environment variable to the full path of the executable.
-
-On Windows, choose the `_console.exe` build, because the standard one may not print the output that the verification
-reads:
-
-```powershell
-[Environment]::SetEnvironmentVariable('GODOT', 'C:\Tools\Godot\Godot_v4.x_win64_console.exe', 'User')
-```
-
-On Linux and macOS, add the equivalent to your shell profile:
-
-```sh
-export GODOT="/path/to/godot"
-```
-
-Open a new terminal afterwards so that the change is picked up.
-
-### 3. Install the plugin
+### 1. Install the plugin
 
 The repository contains one plugin that works with two command-line tools. Use the commands of the one you have,
 replacing `<owner>` with the account that hosts this repository.
@@ -138,20 +107,58 @@ from the list. The desktop app uses the same configuration; restart it after ins
 In both cases, start a new session after installing. A local clone works too: pass its path instead of `<owner>/quest`.
 If the repository is private, your Git credentials must be able to read it.
 
-### 4. Check the setup
+### 2. Run the guided setup
 
-From your game's folder:
+Open a session in your game's folder and run:
+
+```text
+/quest:setup
+```
+
+The skill checks what is missing and goes through it with you, one step at a time. Nothing is installed or changed
+without your confirmation:
+
+1. **GitHub CLI.** Proposes the installation, then asks you to sign in with `gh auth login` in your own terminal.
+2. **Godot.** Searches this computer, compares the version of each build with the one your project uses, and saves the
+   one you choose.
+3. **Repository.** Creates what is missing: Git repository, `.gitignore`, private GitHub repository. It also checks the
+   email address of your commits.
+4. **Final check.** Starts the project once without a window and reports what is ready and what is not.
+
+### Manual setup
+
+If you prefer to do it yourself, install the [GitHub CLI](https://github.com/cli/cli#installation) in a recent version,
+run `gh auth login`, and then, from your game's folder:
 
 ```sh
+node <path-to-quest>/plugins/quest/scripts/quest.mjs setup
+node <path-to-quest>/plugins/quest/scripts/quest.mjs setup --godot "<path to Godot>"
 node <path-to-quest>/plugins/quest/scripts/quest.mjs check
 ```
 
-The command lists what is ready, explains how to fix what is missing, and shows the email address that Git will use for
-your commits.
+The first command lists the Godot builds found, the second saves your choice, and the third shows what is ready. On
+Windows, the `_console.exe` build is selected automatically when it is in the same folder, because the standard one may
+not print the output that the verification reads.
+
+### Configuration files
+
+| File | Content | Versioned |
+|---|---|---|
+| `~/.quest.json` | Path of Godot on this computer | Never: it is outside every repository |
+| `quest.json`, next to `project.godot` | Optional [scope limits](#scope-limits) for one game | Never: the setup excludes it in your clone, without changing `.gitignore` |
+
+`~` is your home folder, for example `C:\Users\<name>` on Windows. No environment variables are needed. The saved file
+looks like this:
+
+```json
+{
+  "godot": "C:\\Games\\Godot\\Godot_v4.7.1-stable_win64_console.exe"
+}
+```
 
 ## Getting started
 
-1. Open a session in the folder that contains `project.godot`.
+1. Open a session in the folder that contains `project.godot`. The first time, run `/quest:setup`.
 2. Describe an idea: `/quest:feature a grappling hook that pulls the player towards walls`.
 3. Answer a few questions, review the proposed stories, and confirm. The issues are created only at that point.
 4. Start the first story with `/quest:us <number>`.
@@ -162,6 +169,11 @@ your commits.
 
 This document writes skills with a slash, as in `/quest:us 12`. With `codex`, type a dollar sign instead: `$quest:us 12`.
 You can also simply describe what you want, and the right skill is chosen for you.
+
+### `/quest:setup`
+
+Configures GitHub CLI, Godot and the repository of your game. Run it once per game, or whenever something is reported as
+missing. See [Installation](#2-run-the-guided-setup).
 
 ### `/quest:feature <idea>`
 
@@ -218,7 +230,7 @@ A warning appears only when a value goes **over** its limit.
 | `features` | 2 | Open Features that are not postponed |
 
 The defaults are starting points, not rules. To adjust them for one game, create `quest.json` next to `project.godot`
-with only the values you want to change:
+with only the values you want to change. The file is personal and stays out of version control:
 
 ```json
 {
@@ -317,7 +329,9 @@ node <path-to-quest>/plugins/quest/scripts/quest.mjs <command>
 
 | Command | Purpose |
 |---|---|
-| `check` | Lists the available tools and how to install missing ones |
+| `check` | Lists what is ready and what is missing |
+| `setup` | Lists the Godot builds found on this computer |
+| `setup --godot <path>` | Checks a Godot executable and saves its path in `~/.quest.json` |
 | `estimate "<line>"` | Judges an estimate line |
 | `estimate --us <n>` | Judges the estimate written in a story |
 | `diff [--us <n>] [--base <ref>]` | Measures the work in progress, optionally against a story's estimate or another base |
@@ -331,9 +345,9 @@ errors; `2` when something is missing or the command is not valid.
 
 | Symptom | Solution |
 |---|---|
-| `gh is not installed` | Install the GitHub CLI and open a new terminal |
+| `gh is not installed` | Run `/quest:setup`, then open a new terminal |
 | `--type` or `--parent` is an unknown option | Update the GitHub CLI |
-| `Godot check: NOT RUN` | Set `GODOT`; on Windows, make sure it points to the `_console.exe` build |
+| `Godot check: NOT RUN` | Run `/quest:setup`. If the versions differ, choose the build your project uses: another one would convert the project files |
 | `the git repository has no commits yet` | Make a first commit |
 | `no base branch found` | The repository has no `main` or `master`; pass `--base <branch>` |
 | `Estimate: missing or invalid` | Add or correct the estimate line in the story |
@@ -341,8 +355,9 @@ errors; `2` when something is missing or the command is not valid.
 ## Current limitations
 
 - Issues, commits and command output are produced in English only (see [Language](#language)).
-- Integration with a live GitHub account and a real Godot installation has not been tested end to end yet. The
-  measurements and the handling of Godot's output are covered by automated tests.
+- The Godot check has been tried with Godot 4.7 on Windows. Other systems and C# builds are covered by automated tests
+  only.
+- Creating and reading issues has not been tested end to end with a live GitHub account yet.
 - The workflow is designed for one developer per game. It has no roles, assignments or approvals.
 - Only Godot 4 is supported.
 - With `codex`, the sandbox can ask for your permission before commands that use the network, such as `gh`, or that write
@@ -352,7 +367,7 @@ errors; `2` when something is missing or the command is not valid.
 
 ```text
 plugins/quest/
-  skills/         The four skills, shared by both formats
+  skills/         The skills, shared by both formats
   references/     Guides on splitting stories and on multiplayer
   scripts/        The measurement script and its tests
   .*-plugin/      One manifest per format; a test keeps them aligned

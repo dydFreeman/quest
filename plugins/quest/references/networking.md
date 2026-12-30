@@ -82,10 +82,11 @@ On every peer: `peer_connected(id)` and `peer_disconnected(id)`. On clients only
 
 ## How to test it
 
-With at least two instances, from the editor or from a terminal:
+With at least two instances, from the editor or by running this command twice, where `<godot>` is the path saved in
+`~/.quest.json`:
 
-```powershell
-& $env:GODOT --path .
+```sh
+<godot> --path .
 ```
 
 Steps to always include in `## How to test it`:

@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // quest: measures the stories and backlog of a Godot game and says when the scope is too large. It warns, it never blocks.
 import { execFileSync, spawnSync } from 'node:child_process'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { delimiter, dirname, join } from 'node:path'
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { delimiter, dirname, join, resolve } from 'node:path'
 
 export const DEFAULTS = {
   systems: 2, scenes: 3, scripts: 5, lines: 250, // per story
@@ -11,6 +12,9 @@ export const DEFAULTS = {
 }
 const ESTIMATE_FORMAT = 'Estimate: systems=weapons, HUD; scenes=2; scripts=3; lines=150; multiplayer=no'
 const MB = 1024 * 1024
+// Settings of this computer. They live outside every repository, so they are never versioned.
+const USER_CONFIG = join(homedir(), '.quest.json')
+const NOT_CONFIGURED = 'not configured, run the setup skill'
 
 export function loadConfig(dir) {
   const file = join(dir, 'quest.json')
@@ -166,20 +170,142 @@ export function godotErrors(output) {
   return output.split(/\r?\n/).filter(l => /ERROR:|Parse Error/.test(l) && !IGNORED_ERRORS.test(l)).map(l => l.trim())
 }
 
-function findGodot() {
-  if (process.env.GODOT) return process.env.GODOT
-  const names = process.platform === 'win32' ? ['godot_console.exe', 'godot.exe', 'godot4.exe'] : ['godot', 'godot4']
-  for (const dir of (process.env.PATH ?? '').split(delimiter).filter(Boolean)) {
-    for (const name of names) if (existsSync(join(dir, name))) return join(dir, name)
-  }
+export function readUserConfig(file = USER_CONFIG) {
+  if (!existsSync(file)) return {}
+  let config
+  try { config = JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, '')) } catch (e) { throw new Error(`${file} is not valid JSON: ${e.message}`) }
+  if (!config || typeof config !== 'object' || Array.isArray(config)) throw new Error(`${file} must contain an object`)
+  if (config.godot !== undefined && typeof config.godot !== 'string') throw new Error(`${file}: "godot" must be the path of the executable`)
+  return config
+}
+
+export function findGodot(file = USER_CONFIG) {
+  return readUserConfig(file).godot ?? null
+}
+
+const isFile = path => statSync(path, { throwIfNoEntry: false })?.isFile() ?? false
+
+// "4.7.1.stable.mono.official.abc" -> { version: '4.7', mono: true }; null when the program is not Godot.
+export function godotVersion(exe, spawn = spawnSync) {
+  const r = spawn(exe, ['--version'], { encoding: 'utf8', timeout: 20_000 })
+  const found = /^(\d+\.\d+)\.\S*/m.exec(r.error ? '' : r.stdout ?? '')
+  return found && { version: found[1], mono: /\.mono\b/.test(found[0]) }
+}
+
+export function projectInfo(root) {
+  const file = join(root, 'project.godot')
+  const features = existsSync(file) ? /^config\/features=(.*)$/m.exec(readFileSync(file, 'utf8'))?.[1] ?? '' : ''
+  return { version: /"(\d+\.\d+)"/.exec(features)?.[1] ?? null, csharp: features.includes('"C#"') }
+}
+
+export function compareVersions(godot, project) {
+  if (project.version && godot.version !== project.version) return `Godot is ${godot.version} but the project uses ${project.version}`
+  if (project.csharp && !godot.mono) return 'the project uses C# but this Godot is not the .NET build'
   return null
+}
+
+// On Windows only the console build surely prints what the check reads.
+function preferConsole(exe) {
+  const consoleBuild = exe.replace(/(?<!_console)\.exe$/i, '_console.exe')
+  return isFile(consoleBuild) ? consoleBuild : exe
+}
+
+export function configureGodot(path, file = USER_CONFIG, spawn = spawnSync) {
+  let exe = resolve(path)
+  if (!isFile(exe)) throw new Error(`not a file: ${exe}`)
+  exe = preferConsole(exe)
+  const found = godotVersion(exe, spawn)
+  if (!found) throw new Error(`this program does not answer like Godot: ${exe}`)
+  if (!found.version.startsWith('4.')) throw new Error(`Godot 4 is required, this is ${found.version}: ${exe}`)
+  writeFileSync(file, `${JSON.stringify({ ...readUserConfig(file), godot: exe }, null, 2)}\n`)
+  return { exe, ...found }
+}
+
+function searchRoots() {
+  const home = homedir()
+  const env = name => process.env[name]
+  const roots = process.platform === 'win32'
+    ? ['C:\\Godot', 'C:\\Tools', env('ProgramFiles') && join(env('ProgramFiles'), 'Godot'), env('LOCALAPPDATA') && join(env('LOCALAPPDATA'), 'Programs'),
+        env('LOCALAPPDATA') && join(env('LOCALAPPDATA'), 'Microsoft', 'WinGet', 'Packages'), join(home, 'scoop', 'apps', 'godot'),
+        env('ProgramFiles(x86)') && join(env('ProgramFiles(x86)'), 'Steam', 'steamapps', 'common', 'Godot Engine')]
+    : ['/Applications', join(home, 'Applications'), join(home, '.local', 'bin'), '/opt']
+  return [...roots, ...['Downloads', 'Desktop', 'Documents', 'Godot'].map(d => join(home, d))].filter(Boolean)
+}
+
+export function searchGodot(roots, pathDirs = []) {
+  const found = new Set()
+  const windows = process.platform === 'win32'
+  const matches = name => windows ? /^godot.*\.exe$/i.test(name) : /^godot[^/]*$/i.test(name) && !/\.(zip|app|tscn|gd|md|txt|desktop)$/i.test(name)
+  const visit = (dir, depth) => {
+    let entries
+    try { entries = readdirSync(dir, { withFileTypes: true }) } catch { return }
+    const names = new Set(entries.filter(e => !e.isDirectory()).map(e => e.name.toLowerCase()))
+    for (const e of entries) {
+      const path = join(dir, e.name)
+      if (e.isDirectory()) {
+        if (depth > 0 && !/^(node_modules|\..*)$/.test(e.name)) visit(path, depth - 1)
+      } else if (matches(e.name) && (/_console\.exe$/i.test(e.name) || !names.has(e.name.toLowerCase().replace(/\.exe$/, '_console.exe')))) found.add(path)
+    }
+  }
+  for (const dir of pathDirs) visit(dir, 0)
+  for (const dir of roots) visit(dir, 3)
+  return [...found]
+}
+
+// Windows remembers the programs that were started: it finds a Godot extracted in any folder.
+export function commandPaths(output) {
+  return [...new Set([...output.matchAll(/^\s+(\S.*?godot[^\\]*\.exe)\.(?:FriendlyAppName|ApplicationCompany)\s/gim)].map(m => m[1]))]
+}
+function startedBefore() {
+  if (process.platform !== 'win32') return []
+  const key = 'HKCU\\Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\Shell\\MuiCache'
+  return commandPaths(spawnSync('reg', ['query', key], { encoding: 'utf8', maxBuffer: 64 * MB }).stdout ?? '')
+    .filter(isFile).map(preferConsole)
+}
+
+// quest.json is a personal setting too: exclude it in this clone only, without changing .gitignore.
+export function ignoreLocally(root) {
+  const exclude = tryGit(root, 'rev-parse', '--git-path', 'info/exclude')
+  if (!exclude) return null
+  if (tryGit(root, 'ls-files', '--', 'quest.json')) return 'tracked'
+  if (tryGit(root, 'check-ignore', 'quest.json')) return 'ignored'
+  const file = resolve(root, exclude)
+  mkdirSync(dirname(file), { recursive: true })
+  const text = existsSync(file) ? readFileSync(file, 'utf8') : ''
+  appendFileSync(file, `${text && !text.endsWith('\n') ? '\n' : ''}quest.json\n`)
+  return 'ignored'
+}
+
+function setup(root, path) {
+  const project = projectInfo(root)
+  const report = (exe, found) => {
+    const problem = compareVersions(found, project)
+    console.log(`  ${exe}\n    Godot ${found.version}${found.mono ? ' .NET' : ''}${problem ? ` - WARNING: ${problem}` : ''}`)
+  }
+  if (path !== undefined) {
+    const { exe, ...found } = configureGodot(path)
+    console.log(`Saved in ${USER_CONFIG}:`)
+    report(exe, found)
+  } else {
+    const exe = findGodot()
+    console.log(exe ? `Configured: ${exe}` : 'Godot is not configured yet.')
+    console.log(`Project: ${project.version ? `Godot ${project.version}` : 'version unknown'}${project.csharp ? ', C#' : ''}`)
+    const files = [...startedBefore(), ...searchGodot(searchRoots(), (process.env.PATH ?? '').split(delimiter).filter(Boolean))]
+    const all = [...new Set(files)].map(e => [e, godotVersion(e)]).filter(([, v]) => v)
+    console.log(all.length ? 'Found on this computer:' : 'No Godot found in the usual folders.')
+    for (const [e, v] of all) report(e, v)
+  }
+  const state = ignoreLocally(root)
+  if (state === 'ignored') console.log('quest.json is kept out of version control in this clone.')
+  if (state === 'tracked') console.log('WARNING: quest.json is already versioned: git rm --cached quest.json stops tracking it.')
+  return 0
 }
 
 // Godot can exit with 0 even after a SCRIPT ERROR, so the output decides.
 export function runGodot(dir, exe, spawn = spawnSync) {
   const skipped = why => ({ code: 2, text: `Godot check: NOT RUN (${why})` })
   const failed = errors => ({ code: 1, text: ['Godot check: FAILED', ...errors.map(e => `  ${e}`)].join('\n') })
-  if (!exe) return skipped('Godot not found: add it to the PATH or set the GODOT variable')
+  if (!exe) return skipped(`Godot ${NOT_CONFIGURED}`)
   const start = (program, args) => {
     const r = spawn(program, args, { encoding: 'utf8', timeout: 180_000, maxBuffer: 64 * MB })
     const output = `${r.stdout ?? ''}${r.stderr ?? ''}`
@@ -214,14 +340,17 @@ export function runGodot(dir, exe, spawn = spawnSync) {
 function check(root) {
   const auth = spawnSync('gh', ['auth', 'status'], { encoding: 'utf8' })
   const exe = findGodot()
+  const godot = exe && isFile(exe) ? godotVersion(exe) : null
+  const mismatch = godot && compareVersions(godot, projectInfo(root))
   const items = [
     ['git repository', !!tryGit(root, 'rev-parse', '--git-dir'), 'git init'],
     ['gh installed', !auth.error, 'get it from https://cli.github.com, then open a new terminal'],
     ['gh signed in to GitHub', !auth.error && auth.status === 0, 'gh auth login'],
-    ['Godot', !!exe && existsSync(exe), 'add it to the PATH or set the GODOT variable to the executable'],
+    ['Godot', !!godot, exe ? `${exe} does not start, run the setup skill` : NOT_CONFIGURED],
     ['project.godot', existsSync(join(root, 'project.godot')), 'open the folder of the Godot project'],
   ]
   for (const [name, ok, fix] of items) console.log(ok ? `ok      ${name}` : `MISSING ${name}: ${fix}`)
+  if (mismatch) console.log(`WARNING ${mismatch}`)
   console.log(`commit email: ${tryGit(root, 'config', 'user.email') ?? 'not set'}`)
   return items.every(([, ok]) => ok) ? 0 : 2
 }
@@ -236,6 +365,7 @@ function describe(e) {
 
 const USAGE = `usage: quest.mjs <command>
   check                          tools and sign-in
+  setup [--godot <path>]         find Godot, or save its path in ~/.quest.json
   estimate "<line>" | --us <n>   judge an estimate (${ESTIMATE_FORMAT})
   diff [--us <n>] [--base <ref>] measure the work in progress
   backlog                        open Features and stories on GitHub
@@ -245,7 +375,7 @@ function main([command, ...args]) {
   const options = {}
   const words = []
   for (let i = 0; i < args.length; i++) {
-    if (args[i] === '--us' || args[i] === '--base') {
+    if (args[i] === '--us' || args[i] === '--base' || args[i] === '--godot') {
       options[args[i].slice(2)] = args[i + 1]
       if (args[++i] === undefined) throw new Error(`${args[i - 1]} needs a value`)
     } else words.push(args[i])
@@ -254,6 +384,7 @@ function main([command, ...args]) {
 
   switch (command) {
     case 'check': return check(root)
+    case 'setup': return setup(root, options.godot)
     case 'estimate': {
       const us = options.us === undefined ? null : readUs(options.us)
       const e = parseEstimate(us ? us.body : words.join(' '))
@@ -296,7 +427,12 @@ function main([command, ...args]) {
     }
     case 'godot': {
       if (!existsSync(join(root, 'project.godot'))) throw new Error('project.godot not found: run this from the folder of the Godot project')
-      const r = runGodot(root, findGodot())
+      const exe = findGodot()
+      const found = exe && isFile(exe) ? godotVersion(exe) : null
+      // Importing with another version would convert the files of the project.
+      const mismatch = found && compareVersions(found, projectInfo(root))
+      if (mismatch) throw new Error(`Godot check: NOT RUN (${mismatch})`)
+      const r = runGodot(root, exe)
       console.log(r.text)
       return r.code
     }
